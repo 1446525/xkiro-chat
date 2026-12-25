@@ -1,0 +1,48 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build unsigned iOS app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/XKiroChat.xcodeproj \
+            -target XKiroChat \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+          app_path="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/XKiroChat.app"
+          test -d "$app_path"
+
+          package_dir="$RUNNER_TEMP/ipa"
+          mkdir -p "$package_dir/Payload"
+          /usr/bin/ditto "$app_path" "$package_dir/Payload/XKiroChat.app"
+          (cd "$package_dir" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/xkiro-chat-unsigned.ipa" Payload)
+          test -s "$GITHUB_WORKSPACE/xkiro-chat-unsigned.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xkiro-chat-unsigned-ipa
+          path: xkiro-chat-unsigned.ipa
+          if-no-files-found: error

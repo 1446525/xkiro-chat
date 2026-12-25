@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Claude</title>
+<link rel="icon" type="image/png" sizes="180x180" href="/assets/claude-app-icon.png">
+<link rel="apple-touch-icon" href="/assets/claude-app-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Setup: API keys -->
+<section id="setup" class="setup hidden">
+  <form id="keyForm" class="setup-card" novalidate>
+    <span class="star big" data-star></span>
+    <h1 id="setupTitle">Welcome</h1>
+    <p class="setup-sub" id="setupSub">Paste your API key to load available models and start chatting.</p>
+    <div class="field">
+      <span class="field-label">API keys</span>
+      <div id="keyRows" class="key-rows"></div>
+      <button type="button" id="addKeyRow" class="add-key-btn">+ Add another key</button>
+      <p class="field-hint">Up to 16 keys. If one runs out or gets rate limited, the next is used automatically.</p>
+    </div>
+    <p id="setupError" class="setup-error hidden" role="alert"></p>
+    <button id="keySubmit" type="submit" class="primary-btn">Continue</button>
+    <button type="button" id="setupBack" class="ghost-btn hidden">Back to chat</button>
+  </form>
+</section>
+
+<!-- App shell -->
+<div id="shell" class="shell hidden">
+
+  <!-- Sidebar drawer -->
+  <aside id="sidebar" aria-label="Chats">
+    <div class="side-head">
+      <span class="brand-title">Claude</span>
+    </div>
+    <nav class="desktop-nav" aria-label="Main sections">
+      <button type="button" class="tabbtn side-tab active" data-tab="chats">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 6.5A3.5 3.5 0 0 1 8 3h5.5A3.5 3.5 0 0 1 17 6.5v3A3.5 3.5 0 0 1 13.5 13H11l-3.3 2.5c-.6.5-1.4 0-1.4-.7V13h-.8A1.5 1.5 0 0 1 4 11.5Z"/><path d="M19 9.5v3.6c0 .8 0 1.4-.3 1.9-.5.9-1.5 1.4-2.7 1.4H16v2.8c0 .6-.7 1-1.2.6L12.4 18H10a1 1 0 0 1 0-2h2.2l1 1v-1h.6c.7 0 1-.3 1.1-.6.1-.2.1-.5.1-1V9.5a1 1 0 0 1 2 0Z"/></svg>
+        <span>Chats</span>
+      </button>
+      <button type="button" class="tabbtn side-tab" data-tab="projects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M4 10h16"/><path d="M8 3h8"/></svg>
+        <span>Projects</span>
+      </button>
+      <button type="button" class="tabbtn side-tab" data-tab="code">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m10 9-3 3 3 3"/><path d="m14 9 3 3-3 3"/></svg>
+        <span>Code</span>
+      </button>
+      <button type="button" class="tabbtn side-tab" data-tab="artifacts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="11" height="13" rx="3"/><path d="M9 4h8a3 3 0 0 1 3 3v9"/></svg>
+        <span>Artifacts</span>
+      </button>
+    </nav>
+    <div class="side-label-row">
+      <span class="side-label">Recents</span>
+      <span class="side-sort" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
+      </span>
+    </div>
+    <div id="chatList" class="chat-list"></div>
+    <div class="side-viewall" aria-hidden="true">
+      <span>View all</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+    </div>
+    <div class="side-more">
+      <div class="side-label side-more-label">More</div>
+      <button id="sidePluginsBtn" class="side-link" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5"/><path d="M15 3v5"/><path d="M7 8h10v4a5 5 0 0 1-4 4.9V21h-2v-4.1A5 5 0 0 1 7 12Z"/></svg>
+        <span>Plugins</span>
+      </button>
+    </div>
+    <div class="side-foot">
+      <button id="sideSettingsBtn" class="round-btn" type="button" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+      </button>
+      <button id="newChatBtn" class="round-btn dark" type="button" aria-label="New chat" title="New chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div id="scrim" class="scrim"></div>
+
+  <main id="main">
+
+    <!-- ============ CHATS ============ -->
+    <section id="tabChats" class="tab-page">
+      <div id="snow" class="snow" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <button id="menuBtn" class="round-btn" type="button" aria-label="Open sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4.5 8.5h15"/><path d="M4.5 15.5h15"/></svg>
+        </button>
+        <span class="topbar-spacer"></span>
+        <div class="capsule">
+          <button id="snowBtn" class="capsule-btn" type="button" aria-label="Toggle snow" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20"/><path d="M3.3 7l17.4 10"/><path d="M20.7 7 3.3 17"/><path d="M12 5.5 10 3.8M12 5.5l2-1.7M12 18.5l-2 1.7M12 18.5l2 1.7"/></svg>
+          </button>
+          <button id="ghostBtn" class="capsule-btn" type="button" aria-label="New chat" title="New chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19V11a7 7 0 0 1 14 0v8l-2.2-1.8L14.6 19l-2.3-1.8L10 19l-2.4-1.8Z"/><circle cx="9.5" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="11" r="1" fill="currentColor" stroke="none"/><path d="M9.5 14.5c1.5 1.1 3.5 1.1 5 0"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="chat" class="chat">
+        <div id="empty" class="empty">
+          <span class="star big" data-star></span>
+          <h1 id="greeting">Warm wishes</h1>
+          <span class="plan-pill">Claude <strong>Ultra</strong></span>
+        </div>
+        <div id="messages" class="messages hidden"></div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="composer-box">
+          <form id="composer" class="composer">
+            <textarea id="input" rows="1" placeholder="Ask Claude" aria-label="Message"></textarea>
+            <div class="composer-row">
+              <span class="plus-glyph" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </span>
+              <span class="ask-placeholder">Ask Claude</span>
+              <button id="modelChip" class="model-chip" type="button" aria-haspopup="dialog">
+                <span id="modelChipName">Loading…</span><span id="modelChipEffort"></span>
+              </button>
+              <span class="composer-spacer"></span>
+              <button id="webToggle" class="circle-tool" type="button" aria-pressed="false" aria-label="Search the web" title="Search the web">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3Z"/></svg>
+              </button>
+              <button id="sendBtn" class="send" type="submit" aria-label="Send">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PROJECTS ============ -->
+    <section id="tabProjects" class="tab-page hidden">
+      <header class="topbar">
+        <button class="round-btn menu-btn" type="button" data-menu aria-label="Open sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4.5 8.5h15"/><path d="M4.5 15.5h15"/></svg>
+        </button>
+        <span class="topbar-spacer"></span>
+        <div class="capsule">
+          <button class="capsule-btn" type="button" aria-label="Search projects">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          <button class="capsule-btn" type="button" aria-label="Sort projects">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
+          </button>
+        </div>
+      </header>
+      <h1 class="page-title">Projects</h1>
+      <div id="projectsEmpty" class="page-center">
+        <div class="icon-row">
+          <span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/></svg></span>
+          <span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>
+          <span class="icon-tile blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M4 10h16"/><path d="M8 3h8"/></svg></span>
+          <span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16c3-2 4-8 7-8s2 6 5 6 3-4 6-6"/></svg></span>
+          <span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 9 5-9 5-9-5Z"/><path d="M5 12v4c0 2 3 4 7 4s7-2 7-4v-4"/></svg></span>
+        </div>
+        <h2 class="page-center-title">Create your first project</h2>
+        <p class="page-center-sub">Projects are multiple chat sessions based on a topic, work-stream, or set of files.</p>
+        <button id="createProjectBtn" class="big-pill-btn" type="button">Create a project</button>
+      </div>
+      <div id="projectsList" class="projects-list hidden"></div>
+    </section>
+
+    <!-- ============ CODE ============ -->
+    <section id="tabCode" class="tab-page hidden">
+      <header class="topbar">
+        <button class="round-btn menu-btn" type="button" data-menu aria-label="Open sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4.5 8.5h15"/><path d="M4.5 15.5h15"/></svg>
+        </button>
+        <span class="topbar-spacer"></span>
+        <button id="codeNewBtn" class="round-btn" type="button" aria-label="New Claude Code session" title="New session">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        </button>
+      </header>
+      <div class="code-head">
+        <h1 class="page-title code-title">Code</h1>
+        <span class="cc-unlocked">Claude Code · Ultra</span>
+      </div>
+      <div id="codeBody" class="code-body"></div>
+      <div class="code-composer-wrap">
+        <form id="codeForm" class="code-composer">
+          <textarea id="codeInput" rows="1" placeholder="Message Claude Code" aria-label="Coding task"></textarea>
+          <div class="composer-row">
+            <button id="codeModelChip" class="model-chip" type="button" aria-haspopup="dialog">
+              <span id="codeModelChipName">Loading…</span><span id="codeModelChipEffort"></span>
+            </button>
+            <span class="composer-spacer"></span>
+            <button id="codeSend" class="send" type="submit" aria-label="Send">Run</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ ARTIFACTS ============ -->
+    <section id="tabArtifacts" class="tab-page hidden">
+      <header class="topbar">
+        <button class="round-btn menu-btn" type="button" data-menu aria-label="Open sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4.5 8.5h15"/><path d="M4.5 15.5h15"/></svg>
+        </button>
+        <span class="topbar-spacer"></span>
+        <div class="capsule">
+          <button id="createArtifactBtn" class="capsule-btn" type="button" aria-label="Create artifact" title="Create artifact">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
+        </div>
+      </header>
+      <h1 class="page-title">Artifacts</h1>
+      <div id="artifactsEmpty" class="page-center">
+        <div class="artifacts-art" aria-hidden="true">
+          <div class="art-card left"></div>
+          <div class="art-card main">
+            <div class="art-strip orange"></div>
+            <div class="art-strip gradient"><span class="art-pill"></span></div>
+            <div class="art-strip lines"><i></i><i></i><i></i></div>
+            <span class="art-tv">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 3l4 4 4-4"/></svg>
+            </span>
+          </div>
+          <div class="art-card right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.8 2-1.7 0-.8-.6-1.4-.6-2.2 0-1.1.9-1.6 2-1.6h1.7c1.6 0 2.9-1.3 2.9-3C20 7.6 16.4 3 12 3Z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/></svg>
+          </div>
+        </div>
+        <h2 class="page-center-title">Create your first artifact</h2>
+        <p class="page-center-sub">Start an artifact chat to create a previewable design, document, or tool.</p>
+        <button id="exploreArtifactsBtn" class="big-pill-btn" type="button">Create an artifact</button>
+      </div>
+      <div id="artifactsList" class="projects-list hidden"></div>
+    </section>
+
+    <!-- ============ BOTTOM TABS ============ -->
+    <nav class="tabbar" aria-label="Sections">
+      <button type="button" class="tabbtn active" data-tab="chats" aria-label="Chats">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 6.5A3.5 3.5 0 0 1 8 3h5.5A3.5 3.5 0 0 1 17 6.5v3A3.5 3.5 0 0 1 13.5 13H11l-3.3 2.5c-.6.5-1.4 0-1.4-.7V13h-.8A1.5 1.5 0 0 1 4 11.5Z"/><path d="M19 9.5v3.6c0 .8 0 1.4-.3 1.9-.5.9-1.5 1.4-2.7 1.4H16v2.8c0 .6-.7 1-1.2.6L12.4 18H10a1 1 0 0 1 0-2h2.2l1 1v-1h.6c.7 0 1-.3 1.1-.6.1-.2.1-.5.1-1V9.5a1 1 0 0 1 2 0Z"/></svg>
+      </button>
+      <button type="button" class="tabbtn" data-tab="projects" aria-label="Projects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M4 10h16"/><path d="M8 3h8"/></svg>
+      </button>
+      <button type="button" class="tabbtn" data-tab="code" aria-label="Code">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m10 9-3 3 3 3"/><path d="m14 9 3 3-3 3"/></svg>
+      </button>
+      <button type="button" class="tabbtn" data-tab="artifacts" aria-label="Artifacts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="11" height="13" rx="3"/><path d="M9 4h8a3 3 0 0 1 3 3v9"/></svg>
+      </button>
+    </nav>
+  </main>
+</div>
+
+<!-- ============ MODEL SHEET ============ -->
+<div id="modelSheet" class="sheet-layer hidden">
+  <div class="sheet-backdrop" data-sheet-close></div>
+  <div class="sheet model-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grabber"></div>
+    <header class="sheet-head">
+      <button id="sheetClose" class="round-btn" type="button" aria-label="Close"></button>
+      <h2 id="sheetTitle">Model</h2>
+      <span class="topbar-spacer"></span>
+    </header>
+    <div id="sheetBody" class="sheet-body model-sheet-body"></div>
+  </div>
+</div>
+
+<!-- ============ PLUGINS SHEET ============ -->
+<div id="pluginsSheet" class="sheet-layer hidden">
+  <div class="sheet-backdrop" data-plugins-close></div>
+  <div class="sheet sheet-tall" role="dialog" aria-modal="true" aria-label="Plugins">
+    <div class="grabber"></div>
+    <header class="sheet-head">
+      <button id="pluginsBack" class="round-btn" type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+      </button>
+      <h2>Plugins</h2>
+      <button id="pluginsPlus" class="round-btn" type="button" aria-label="Search plugins">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      </button>
+    </header>
+    <div class="sheet-body plugins-body">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="pluginSearch" type="search" placeholder="Search plugins" autocomplete="off" spellcheck="false" aria-label="Search plugins">
+      </div>
+      <div class="segmented" id="pluginSeg" role="tablist" aria-label="Filter plugins">
+        <button type="button" class="seg active" data-seg="all">All</button>
+        <button type="button" class="seg" data-seg="connectors">Connectors</button>
+        <button type="button" class="seg" data-seg="skills">Skills</button>
+      </div>
+      <div id="pluginsContent"></div>
+      <input id="skillFileInput" type="file" accept=".md,text/markdown" multiple hidden>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETTINGS SHEET ============ -->
+<div id="settingsSheet" class="sheet-layer hidden">
+  <div class="sheet-backdrop" data-settings-close></div>
+  <div class="sheet sheet-tall" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="grabber"></div>
+    <header class="sheet-head">
+      <button id="settingsClose" class="round-btn" type="button" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+      </button>
+      <h2>Settings</h2>
+      <span class="round-btn" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.2"/></svg>
+      </span>
+    </header>
+    <div id="settingsDetail" class="settings-detail hidden"></div>
+    <div class="sheet-body settings-body">
+      <div class="card account-card">
+        <span class="avatar">IC</span>
+        <div class="acct-text">
+          <div class="acct-name">Iced capp</div>
+          <div class="acct-sub" id="acctKeyMask">API account</div>
+        </div>
+      </div>
+
+      <div class="card promo-card">
+        <div class="promo-title">You're on Claude Ultra</div>
+        <div class="promo-sub">Every model and every capability, included.</div>
+        <button id="manageKeysBtn" class="dark-btn" type="button">Manage API keys</button>
+      </div>
+
+      <div class="card rows settings-group">
+        <button class="row-btn" id="rowAccount" type="button">
+          <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-3.6 4.6-5 8-5s6.4 1.4 8 5"/></svg></span>
+          <span class="row-label">Account</span>
+          <span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <a class="row-btn" href="https://xkiro.com" target="_blank" rel="noopener noreferrer">
+          <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span>
+          <span class="row-label">Billing</span>
+          <span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </a>
+      </div>
+
+      <div class="card rows settings-group">
+        <div class="row-btn"><span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.8 2-1.7 0-.8-.6-1.4-.6-2.2 0-1.1.9-1.6 2-1.6h1.7c1.6 0 2.9-1.3 2.9-3C20 7.6 16.4 3 12 3Z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/></svg></span><span class="row-label">Appearance</span><span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
+        <div class="row-btn"><span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16"/><path d="M6 17a6 6 0 0 1 12 0"/><path d="M12 8V6"/></svg></span><span class="row-label">Your Claude</span><span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
+        <div class="row-btn"><span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5h6v2"/></svg></span><span class="row-label">Capabilities</span><span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
+        <div class="row-btn"><span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5"/><path d="M4 17a2 2 0 0 1 2-2h1v4H6a2 2 0 0 1-2-2Z"/><path d="M20 17a2 2 0 0 0-2-2h-1v4h1a2 2 0 0 0 2-2Z"/></svg></span><span class="row-label">Notifications</span><span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
+        <div class="row-btn"><span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6Z"/><path d="M12 10v4"/><path d="M12 16.5v.2"/></svg></span><span class="row-label">Privacy</span><span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
+        <div class="row-btn"><span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.4 12 20 12 20Z"/></svg></span><span class="row-label">Wellbeing</span><span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
+      </div>
+
+      <div class="card rows settings-group">
+        <button class="row-btn" id="rowPlugins" type="button">
+          <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5"/><path d="M15 3v5"/><path d="M7 8h10v4a5 5 0 0 1-4 4.9V21h-2v-4.1A5 5 0 0 1 7 12Z"/></svg></span>
+          <span class="row-label">Plugins</span>
+          <span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+      </div>
+
+      <div class="card rows settings-group">
+        <div class="row-btn"><span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg></span><span class="row-label">App</span><span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
+        <div class="row-btn"><span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10v4"/><path d="M9 7v10"/><path d="M13 5v14"/><path d="M17 8v8"/><path d="M21 11v2"/></svg></span><span class="row-label">Voice and dictation</span><span class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
+      </div>
+
+      <div class="card rows settings-group">
+        <button class="row-btn danger" id="rowSignOut" type="button">
+          <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 16l4-4-4-4"/><path d="M19 12H9"/></svg></span>
+          <span class="row-label">Sign out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
