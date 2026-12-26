@@ -16,14 +16,14 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Build unsigned iOS app
         run: |
           set -euo pipefail
           xcodebuild \
             -project ios/XKiroChat.xcodeproj \
-            -target XKiroChat \
+            -scheme XKiroChat \
             -sdk iphoneos \
             -configuration Release \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
@@ -40,6 +40,14 @@ jobs:
           /usr/bin/ditto "$app_path" "$package_dir/Payload/XKiroChat.app"
           (cd "$package_dir" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/xkiro-chat-unsigned.ipa" Payload)
           test -s "$GITHUB_WORKSPACE/xkiro-chat-unsigned.ipa"
+
+          {
+            echo "### Unsigned IPA built"
+            echo ""
+            echo "Download \`xkiro-chat-unsigned-ipa\` from the workflow run's Artifacts section."
+            echo ""
+            echo "This IPA is unsigned, so it cannot be installed on an iPhone or iPad yet. It needs Apple signing credentials (certificate and provisioning profile) before it can be installed."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
